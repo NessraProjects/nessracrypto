@@ -1,6 +1,6 @@
 use zeroize::Zeroize;
 
-use crate::crypto::{
+use crate::symmetric::{
     aes::{self, AESGCMSIVMethods, LibAes256GcmSiv},
     cc20p1305::{self, CC20P1305Methods, Cc20P1305},
 };
