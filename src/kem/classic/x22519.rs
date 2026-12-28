@@ -1,2 +1,1 @@
-#[deprecated]
-pub fn bool() {}
+

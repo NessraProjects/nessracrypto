@@ -1,15 +1,15 @@
 use zeroize::Zeroize;
 
 use crate::symmetric::{
-    aes::{self, AESGCMSIVMethods, LibAes256GcmSiv},
+    aes_gcm_siv::{self, AESGCMSIVMethods, LibAes256GcmSiv},
     cc20p1305::{self, CC20P1305Methods, Cc20P1305},
     xcc20p1305::{self, XCC20P1305Methods, XCc20P1305},
 };
 
 #[test]
 pub fn aes_fullchain() {
-    let mut key = aes::keygen();
-    let cipher = aes::new(key.clone());
+    let mut key = aes_gcm_siv::keygen();
+    let cipher = aes_gcm_siv::new(key.clone());
     key.zeroize();
 
     let nonce = LibAes256GcmSiv::gen_nonce();
@@ -40,7 +40,7 @@ pub fn aes_nonce_gen() {
 
 #[test]
 pub fn aes_keygen() {
-    let key = aes::keygen();
+    let key = aes_gcm_siv::keygen();
 
     assert_eq!(key.len(), 32)
 }
