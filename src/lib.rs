@@ -1,3 +1,3 @@
-mod crypto;
+pub mod kem;
+pub mod symmetric;
 mod tests;
-
