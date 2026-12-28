@@ -338,3 +338,42 @@ fn supported_alg_rejects_unknown_bytes() {
     assert!(SupportedAlg::try_from(0x04).is_err());
     assert!(SupportedAlg::try_from(0xff).is_err());
 }
+
+#[test]
+pub fn xcc20p1035_keygen() {
+    let key = xcc20p1305::keygen();
+
+    assert_eq!(key.len(), 32)
+}
+
+#[test]
+pub fn xcc20p1305_nonce_gen() {
+    let nonce = XCc20P1305::gen_nonce();
+
+    assert_eq!(nonce.len(), 24)
+}
+
+#[test]
+pub fn xcc20p1305_fullchain() {
+    let mut key = xcc20p1305::keygen();
+    let cipher = xcc20p1305::new(key);
+    key.zeroize();
+
+    let nonce = XCc20P1305::gen_nonce();
+
+    let msg = b"Hello, World!";
+
+    let ciphertext_res = cipher.encrypt(nonce, msg);
+    let ciphertext = match ciphertext_res {
+        Ok(c) => c,
+        Err(e) => panic!("Error occured while encrypting with XCC20P1305: {e:?}"),
+    };
+
+    let plaintext_res = cipher.decrypt(nonce, ciphertext);
+    let plaintext = match plaintext_res {
+        Ok(p) => p.to_owned(),
+        Err(e) => panic!("Error occured while decrypting with XCC20P1305: {e:?}"),
+    };
+
+    assert_eq!(msg.to_vec(), plaintext);
+}
