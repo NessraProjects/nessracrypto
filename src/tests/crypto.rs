@@ -125,7 +125,10 @@ fn cipher_missing_aad_is_rejected_all_algs() {
         let n = c.gen_nonce();
         let ct = c.encrypt(&n, MSG, AAD).expect("encrypt");
 
-        assert!(c.decrypt(&n, &ct, &[]).is_err(), "{alg:?} accepted empty AAD");
+        assert!(
+            c.decrypt(&n, &ct, &[]).is_err(),
+            "{alg:?} accepted empty AAD"
+        );
     }
 }
 
@@ -150,7 +153,10 @@ fn cipher_wrong_key_is_rejected_all_algs() {
 
         let ct = c.encrypt(&n, MSG, AAD).expect("encrypt");
 
-        assert!(other.decrypt(&n, &ct, AAD).is_err(), "{alg:?} accepted wrong key");
+        assert!(
+            other.decrypt(&n, &ct, AAD).is_err(),
+            "{alg:?} accepted wrong key"
+        );
     }
 }
 
@@ -164,7 +170,10 @@ fn cipher_wrong_nonce_is_rejected_all_algs() {
 
         let ct = c.encrypt(&n, MSG, AAD).expect("encrypt");
 
-        assert!(c.decrypt(&other, &ct, AAD).is_err(), "{alg:?} accepted wrong nonce");
+        assert!(
+            c.decrypt(&other, &ct, AAD).is_err(),
+            "{alg:?} accepted wrong nonce"
+        );
     }
 }
 
@@ -189,7 +198,10 @@ fn cipher_different_nonce_gives_different_ciphertext() {
         let ct1 = c.encrypt(&c.gen_nonce(), MSG, AAD).expect("encrypt");
         let ct2 = c.encrypt(&c.gen_nonce(), MSG, AAD).expect("encrypt");
 
-        assert_ne!(ct1, ct2, "{alg:?} produced the same ciphertext for two nonces");
+        assert_ne!(
+            ct1, ct2,
+            "{alg:?} produced the same ciphertext for two nonces"
+        );
     }
 }
 
@@ -337,43 +349,4 @@ fn supported_alg_rejects_unknown_bytes() {
     assert!(SupportedAlg::try_from(0x00).is_err());
     assert!(SupportedAlg::try_from(0x04).is_err());
     assert!(SupportedAlg::try_from(0xff).is_err());
-}
-
-#[test]
-pub fn xcc20p1035_keygen() {
-    let key = xcc20p1305::keygen();
-
-    assert_eq!(key.len(), 32)
-}
-
-#[test]
-pub fn xcc20p1305_nonce_gen() {
-    let nonce = XCc20P1305::gen_nonce();
-
-    assert_eq!(nonce.len(), 24)
-}
-
-#[test]
-pub fn xcc20p1305_fullchain() {
-    let mut key = xcc20p1305::keygen();
-    let cipher = xcc20p1305::new(key);
-    key.zeroize();
-
-    let nonce = XCc20P1305::gen_nonce();
-
-    let msg = b"Hello, World!";
-
-    let ciphertext_res = cipher.encrypt(nonce, msg);
-    let ciphertext = match ciphertext_res {
-        Ok(c) => c,
-        Err(e) => panic!("Error occured while encrypting with XCC20P1305: {e:?}"),
-    };
-
-    let plaintext_res = cipher.decrypt(nonce, ciphertext);
-    let plaintext = match plaintext_res {
-        Ok(p) => p.to_owned(),
-        Err(e) => panic!("Error occured while decrypting with XCC20P1305: {e:?}"),
-    };
-
-    assert_eq!(msg.to_vec(), plaintext);
 }
