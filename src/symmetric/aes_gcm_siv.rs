@@ -2,6 +2,7 @@ use aes_gcm_siv::{
     Aes256GcmSiv, Nonce,
     aead::{Aead, Generate, Key, KeyInit},
 };
+use zeroize::Zeroize;
 
 pub trait AESGCMSIVMethods {
     fn encrypt(&self, nonce: Nonce, plaintext: &[u8]) -> Result<Vec<u8>, aes_gcm_siv::Error>;
@@ -39,5 +40,11 @@ impl AESGCMSIVMethods for LibAes256GcmSiv {
 
     fn gen_nonce() -> Nonce {
         Nonce::generate()
+    }
+}
+
+impl Drop for LibAes256GcmSiv {
+    fn drop(&mut self) {
+        self.key.zeroize();
     }
 }
