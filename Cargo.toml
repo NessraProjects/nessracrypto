@@ -5,5 +5,7 @@ edition = "2024"
 
 [dependencies]
 aes-gcm-siv = { version = "0.12.1", features = ["getrandom", "zeroize"] }
+blake3 = "1.8.9"
 chacha20poly1305 = { version = "0.11.0", features = ["getrandom", "zeroize"] }
+thiserror = "2.0.27"
 zeroize = "1.9.1"

@@ -1,16 +1,10 @@
 use aes_gcm_siv::{
     Aes256GcmSiv, Nonce,
-    aead::{Aead, Generate, Key, KeyInit},
+    aead::{Aead, Generate, Key, KeyInit, Payload},
 };
 use zeroize::Zeroize;
 
-pub trait AESGCMSIVMethods {
-    fn encrypt(&self, nonce: Nonce, plaintext: &[u8]) -> Result<Vec<u8>, aes_gcm_siv::Error>;
-
-    fn decrypt(&self, nonce: Nonce, ciphertext: &[u8]) -> Result<Vec<u8>, aes_gcm_siv::Error>;
-
-    fn gen_nonce() -> Nonce;
-}
+use crate::errors::crypto_errors::CipherError;
 
 pub struct LibAes256GcmSiv {
     key: Key<Aes256GcmSiv>,
@@ -24,22 +18,46 @@ pub fn new(key: Key<Aes256GcmSiv>) -> LibAes256GcmSiv {
     LibAes256GcmSiv { key }
 }
 
-impl AESGCMSIVMethods for LibAes256GcmSiv {
-    fn encrypt(&self, nonce: Nonce, plaintext: &[u8]) -> Result<Vec<u8>, aes_gcm_siv::Error> {
+pub fn gen_nonce() -> [u8; 12] {
+    Nonce::generate().into()
+}
+
+fn to_nonce(bytes: &[u8]) -> Result<Nonce, CipherError> {
+    let arr: [u8; 12] = bytes.try_into().map_err(|_| CipherError::BadNonceLen {
+        expected: 12,
+        got: bytes.len(),
+    })?;
+
+    Ok(Nonce::from(arr))
+}
+
+impl crate::symmetric::Aead for LibAes256GcmSiv {
+    fn encrypt(&self, nonce: &[u8], plaintext: &[u8], aad: &[u8]) -> Result<Vec<u8>, CipherError> {
+        let nonce = to_nonce(nonce)?;
         let cipher = Aes256GcmSiv::new(&self.key);
 
-        cipher.encrypt(&nonce, plaintext)
+        let payload = Payload {
+            msg: plaintext,
+            aad,
+        };
+
+        cipher
+            .encrypt(&nonce, payload)
+            .map_err(|_| CipherError::Encrypt)
     }
 
-    fn decrypt(&self, nonce: Nonce, ciphertext: &[u8]) -> Result<Vec<u8>, aes_gcm_siv::Error> {
+    fn decrypt(&self, nonce: &[u8], ciphertext: &[u8], aad: &[u8]) -> Result<Vec<u8>, CipherError> {
+        let nonce = to_nonce(nonce)?;
         let cipher = Aes256GcmSiv::new(&self.key);
-        let plaintext = cipher.decrypt(&nonce, ciphertext);
 
-        return plaintext.to_owned();
-    }
+        let payload = Payload {
+            msg: ciphertext,
+            aad,
+        };
 
-    fn gen_nonce() -> Nonce {
-        Nonce::generate()
+        cipher
+            .decrypt(&nonce, payload)
+            .map_err(|_| CipherError::Decrypt)
     }
 }
 
